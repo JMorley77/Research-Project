@@ -1,16 +1,18 @@
 using UnityEngine;
 using Unity.Netcode;
 
+/// <summary>
+/// server side sends a snapshot tof the car to all clients at a fixed interval.
+/// </summary>
 public class CarSnapshotSender : NetworkBehaviour
 {
     [SerializeField] private Rigidbody rb;
     [SerializeField] private CarInputNetwork carInput;
     [SerializeField] private CarSnapshotReciever receiver;
 
-    [SerializeField, Min(0.02f)]
-    private float snapshotInterval = 0.05f;
+    [SerializeField, Min(0.02f)]private float snapshotInterval = 0.05f; //seconds between snapshots.
 
-    private float elapsed;
+    private float elapsed; // time since last snapshot was sent.
 
     private void Awake()
     {
@@ -26,13 +28,13 @@ public class CarSnapshotSender : NetworkBehaviour
 
     private void FixedUpdate()
     {
-        if (!IsSpawned || !IsServer)
+        if (!IsSpawned || !IsServer) // only the server sends snapshots
             return;
 
         if (rb == null || carInput == null)
             return;
 
-        elapsed += Time.fixedDeltaTime;
+        elapsed += Time.fixedDeltaTime; // wait until interval passed.
 
         if (elapsed < snapshotInterval)
             return;
@@ -44,7 +46,7 @@ public class CarSnapshotSender : NetworkBehaviour
         DistributeSnapshotRpc(snapshot);
     }
 
-    [Rpc(SendTo.Everyone)]
+    [Rpc(SendTo.Everyone)] // runs on everyones pc.
     private void DistributeSnapshotRpc(CarSnapshot snapshot)
     {
         if (receiver == null)

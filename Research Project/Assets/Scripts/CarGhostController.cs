@@ -50,6 +50,8 @@ public class CarGhostController : NetworkBehaviour
     private GameObject ghostInstance;
     private Renderer[] ghostRenderers;
 
+
+    #region Awake
     private void Awake()
     {
         if (carInputNetwork == null)
@@ -58,7 +60,7 @@ public class CarGhostController : NetworkBehaviour
         if (snapshotReceiver == null)
             snapshotReceiver = GetComponent<CarSnapshotReciever>();
 
-        if (splineAnalyser == null)
+        if (splineAnalyser == null) //DO NOT REMOVE THIS LINE EVEN THOUGH IT IS OBSOLETE
             splineAnalyser = FindObjectOfType<SplineAnalyser>();
 
         if (carRigidbody == null)
@@ -73,16 +75,18 @@ public class CarGhostController : NetworkBehaviour
             originalRendererStates[i] = originalRenderers[i].enabled;
         }
     }
+    #endregion
 
+    #region Update
     private void Update()
     {
         if (!IsSpawned)
             return;
 
-        // Server handles ghosting for remote-owned cars.
+        //server handles ghosting for remote cars.
         if (IsServer)
         {
-            // Don't ghost the server's own car.
+            // don't ghost the servers own car.
             if (IsOwner)
                 return;
 
@@ -98,7 +102,7 @@ public class CarGhostController : NetworkBehaviour
             }
             else
             {
-                if (ghostActive)
+                if (ghostActive) // input is back move the real car to the position of the ghost and deactivate the ghost.
                 {
                     TransferRealCarToGhostPosition();
                 }
@@ -109,7 +113,8 @@ public class CarGhostController : NetworkBehaviour
             return;
         }
 
-        // Client-side ghosting for cars owned by other players.
+
+        // client side ghosting for cars owned by other players.
         if (IsOwner)
             return;
 
@@ -131,7 +136,9 @@ public class CarGhostController : NetworkBehaviour
             DeactivateGhost();
         }
     }
+    #endregion
 
+    #region Activate / deactivate ghost
     private void ActivateGhost()
     {
         if (ghostVisualPrefab == null)
@@ -153,18 +160,19 @@ public class CarGhostController : NetworkBehaviour
 
             ghostActive = true;
 
-            // The first position should be set directly.
-            // Subsequent frames will be smoothed.
+            //first position set direction to avoid snapping the ghost to the real car. after this frames will be smoothed.
             hasSmoothedPosition = false;
             positionSmoothVelocity = Vector3.zero;
         }
     }
+    #endregion
 
+    #region Update ghost position
     private void UpdateGhostPosition(float age)
     {
         if (ghostInstance == null)
             return;
-
+        // get the last known state of the car 
         Vector3 startPosition;
         Quaternion startRotation;
         Vector3 velocity;
@@ -197,6 +205,7 @@ public class CarGhostController : NetworkBehaviour
         {
             ghostForwardSpeed = velocity.magnitude;
 
+            //go ahead by the age of the snapshot to avoid snapping the ghost to the real car.
             if (splineAnalyser != null && splineAnalyser.PredictAlongRacingLine(startPosition,ghostForwardSpeed,age,out Vector3 initialPosition))
             {
                 smoothedPosition = initialPosition;
@@ -211,14 +220,14 @@ public class CarGhostController : NetworkBehaviour
             hasSmoothedPosition = true;
         }
 
-        // Continue accelerating the ghost while throttle is applied.
+        // continue accelerating the ghost while throttle is applied.
         if (ghostThrottle > 0.05f)
         {
             ghostForwardSpeed +=ghostAcceleration *ghostThrottle *Time.deltaTime;
         }
         else
         {
-            // Gradually slow down instead of stopping instantly.
+            //gradually slow down instead of stopping instantly.
             ghostForwardSpeed = Mathf.MoveTowards(ghostForwardSpeed,0f,ghostCoastDeceleration * Time.deltaTime);
         }
 
@@ -260,9 +269,12 @@ public class CarGhostController : NetworkBehaviour
         smoothedPosition = ClampPositionToTrack(smoothedPosition);
         ghostInstance.transform.SetPositionAndRotation(smoothedPosition,smoothedRotation);
     }
+    #endregion
+
+    #region Change from ghost to real car position
     private void TransferRealCarToGhostPosition()
     {
-        // Only the server can change the authoritative car position.
+        //only the server can change the authoritative car position.
         if (!IsServer || ghostInstance == null || !ghostActive)
             return;
 
@@ -275,7 +287,7 @@ public class CarGhostController : NetworkBehaviour
             currentSpeed = carRigidbody.linearVelocity.magnitude;
 
         // Synchronize the new position to clients.
-        NetworkTransform networkTransform =GetComponent<NetworkTransform>();
+        NetworkTransform networkTransform = GetComponent<NetworkTransform>();
 
         if (networkTransform != null)
         {
@@ -286,18 +298,21 @@ public class CarGhostController : NetworkBehaviour
             transform.SetPositionAndRotation(finalPosition,finalRotation);
         }
 
-        // Move the physics body to the same position.
+        // move the physics body to the same position.
         if (carRigidbody != null)
         {
             carRigidbody.position = finalPosition;
             carRigidbody.rotation = finalRotation;
 
-            // Continue moving in the ghost's direction.
+            // continue moving in the ghost's direction.
             carRigidbody.linearVelocity = finalRotation * Vector3.forward * currentSpeed;
 
             carRigidbody.angularVelocity = Vector3.zero;
         }
     }
+    #endregion
+
+    #region Ghost Material
     private void ApplyGhostMaterial()
     {
         if (ghostMaterial == null || ghostRenderers == null)
@@ -308,7 +323,7 @@ public class CarGhostController : NetworkBehaviour
             if (ghostRenderer == null)
                 continue;
 
-            Material[] materials = ghostRenderer.sharedMaterials;
+            Material[] materials = ghostRenderer.sharedMaterials;// read, modify, then reassign.
 
             for (int i = 0; i < materials.Length; i++)
             {
@@ -318,7 +333,9 @@ public class CarGhostController : NetworkBehaviour
             ghostRenderer.sharedMaterials = materials;
         }
     }
+    #endregion
 
+    #region Deactivate Ghost
     private void DeactivateGhost()
     {
         recoveryTimer = 0f;
@@ -332,11 +349,17 @@ public class CarGhostController : NetworkBehaviour
 
         if (ghostInstance != null)
             ghostInstance.SetActive(false);
-
+        //forced reset of the smoothed position to avoid snapping the ghost to the real car when it reappears.
         hasSmoothedPosition = false;
         positionSmoothVelocity = Vector3.zero;
     }
+    #endregion
 
+    #region Render the real car 
+    /// <summary>
+    /// shows and hides the original renderers of the car. This is used to hide the real car when the ghost is active.
+    /// </summary>
+    /// <param name="enabled"></param>
     private void SetOriginalRenderers(bool enabled)
     {
         if (originalRenderers == null)
@@ -350,6 +373,14 @@ public class CarGhostController : NetworkBehaviour
             }
         }
     }
+    #endregion
+
+    #region Out of bounds deviation
+    /// <summary>
+    /// limits how far the ghost can travel away from the spline.
+    /// </summary>
+    /// <param name="position"></param>
+    /// <returns></returns>
     private Vector3 ClampPositionToTrack(Vector3 position)
     {
         if (splineAnalyser == null)
@@ -371,7 +402,7 @@ public class CarGhostController : NetworkBehaviour
 
         return trackPoint+ trackRight * lateralOffset + Vector3.up * verticalOffset;
     }
-
+    #endregion
     public override void OnNetworkDespawn()
     {
         DeactivateGhost();

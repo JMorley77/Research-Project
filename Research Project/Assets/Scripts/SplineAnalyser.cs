@@ -171,6 +171,8 @@ public class SplineAnalyser : NetworkBehaviour
     }
 
     #endregion
+
+    #region Debugging
     private bool FindOwnedCar()
     {
         if (NetworkManager.Singleton == null)
@@ -192,7 +194,9 @@ public class SplineAnalyser : NetworkBehaviour
 
         return false;
     }
+    #endregion
 
+    #region Update
     /// <summary>
     /// Updates the debug visualization for the owned car's predicted position along the racing line.
     /// </summary>
@@ -231,4 +235,5 @@ public class SplineAnalyser : NetworkBehaviour
             Debug.DrawLine(carToDebug.position, predictedPosition, Color.magenta);
         }
     }
+    #endregion
 }
