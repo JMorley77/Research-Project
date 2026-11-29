@@ -65,9 +65,7 @@ public class CarInputNetwork : NetworkBehaviour
         if (!IsServer)
             return 0f;
 
-        return (float)(
-            Time.realtimeSinceStartupAsDouble - lastInputReceiveTime
-        );
+        return (float)(Time.realtimeSinceStartupAsDouble - lastInputReceiveTime);
     }
     public override void OnNetworkDespawn()
     {

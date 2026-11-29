@@ -14,48 +14,28 @@ public class CarGhostController : NetworkBehaviour
     [SerializeField] private Rigidbody carRigidbody;
 
     [Header("Spline Movement")]
-    [SerializeField, Min(1f)]
-    private float ghostAcceleration = 12f;
-
-    [SerializeField, Min(1f)]
-    private float ghostMaxSpeed = 35f;
-
-    [SerializeField, Min(0f)]
-    private float ghostCoastDeceleration = 4f;
-
-    private float ghostForwardSpeed;
-    private float ghostThrottle;
+    [SerializeField, Min(1f)] private float ghostAcceleration = 12f;
+    [SerializeField, Min(1f)] private float ghostMaxSpeed = 35f;
+    [SerializeField, Min(0f)] private float ghostCoastDeceleration = 4f;
 
     [Header("Ghost Settings")]
-    [SerializeField, Min(0.05f)]
-    private float ghostAfterSeconds = 0.25f;
-
-    [SerializeField, Min(0.1f)]
-    private float ghostRecoveryDelay = 0.5f;
+    [SerializeField, Min(0.05f)] private float ghostAfterSeconds = 0.25f;
+    [SerializeField, Min(0.1f)] private float ghostRecoveryDelay = 0.5f;
 
     [Header("Smoothing")]
-    [SerializeField, Min(0.01f)]
-    private float ghostPositionSmoothTime = 0.15f;
-
-    [SerializeField, Min(0.1f)]
-    private float ghostRotationSmoothSpeed = 8f;
+    [SerializeField, Min(0.01f)] private float ghostPositionSmoothTime = 0.15f;
+    [SerializeField, Min(0.1f)] private float ghostRotationSmoothSpeed = 8f;
 
     [Header("Track Limits")]
-    [SerializeField, Min(1f)]
-    private float maxGhostDistanceFromTrack = 3f;
+    [SerializeField, Min(1f)] private float maxGhostDistanceFromTrack = 3f;
+    [SerializeField, Min(1f)] private float carRecoveryDistance = 12f;
+    [SerializeField, Min(0.1f)] private float recoveryCooldown = 2f;
+    [SerializeField] private float recoveryHeightOffset = 0.5f;
 
-    [SerializeField, Min(1f)]
-    private float carRecoveryDistance = 12f;
-
-    [SerializeField, Min(0.1f)]
-    private float recoveryCooldown = 2f;
-
-    [SerializeField]
-    private float recoveryHeightOffset = 0.5f;
 
     private float recoveryCooldownTimer;
-
-
+    private float ghostForwardSpeed;
+    private float ghostThrottle;
     private float recoveryTimer;
     private bool ghostActive;
 
@@ -78,24 +58,19 @@ public class CarGhostController : NetworkBehaviour
         if (snapshotReceiver == null)
             snapshotReceiver = GetComponent<CarSnapshotReciever>();
 
-        // SplineAnalyser is on the scene's Spline object,
-        // not on the car prefab.
         if (splineAnalyser == null)
             splineAnalyser = FindObjectOfType<SplineAnalyser>();
 
         if (carRigidbody == null)
             carRigidbody = GetComponent<Rigidbody>();
 
-        originalRenderers =
-            GetComponentsInChildren<Renderer>(true);
+        originalRenderers = GetComponentsInChildren<Renderer>(true);
 
-        originalRendererStates =
-            new bool[originalRenderers.Length];
+        originalRendererStates = new bool[originalRenderers.Length];
 
         for (int i = 0; i < originalRenderers.Length; i++)
         {
-            originalRendererStates[i] =
-                originalRenderers[i].enabled;
+            originalRendererStates[i] = originalRenderers[i].enabled;
         }
     }
 
@@ -138,15 +113,13 @@ public class CarGhostController : NetworkBehaviour
         if (IsOwner)
             return;
 
-        if (snapshotReceiver == null ||
-            !snapshotReceiver.hasSnapshot)
+        if (snapshotReceiver == null || !snapshotReceiver.hasSnapshot)
         {
             DeactivateGhost();
             return;
         }
 
-        float snapshotAge =
-            (float)snapshotReceiver.GetSnapshotAge();
+        float snapshotAge = (float)snapshotReceiver.GetSnapshotAge();
 
         if (snapshotAge >= ghostAfterSeconds)
         {
@@ -168,8 +141,7 @@ public class CarGhostController : NetworkBehaviour
         {
             ghostInstance = Instantiate(ghostVisualPrefab);
 
-            ghostRenderers =
-                ghostInstance.GetComponentsInChildren<Renderer>(true);
+            ghostRenderers = ghostInstance.GetComponentsInChildren<Renderer>(true);
 
             ApplyGhostMaterial();
         }
@@ -202,22 +174,16 @@ public class CarGhostController : NetworkBehaviour
             startPosition = transform.position;
             startRotation = transform.rotation;
 
-            velocity = carRigidbody != null
-                ? carRigidbody.linearVelocity
-                : Vector3.zero;
+            velocity = carRigidbody != null ? carRigidbody.linearVelocity : Vector3.zero;
 
-            ghostThrottle = carInputNetwork != null
-                ? carInputNetwork.CurrentThrottle
-                : 0f;
+            ghostThrottle = carInputNetwork != null ? carInputNetwork.CurrentThrottle : 0f;
         }
         else
         {
-            if (snapshotReceiver == null ||
-                !snapshotReceiver.hasSnapshot)
+            if (snapshotReceiver == null || !snapshotReceiver.hasSnapshot)
                 return;
 
-            CarSnapshot snapshot =
-                snapshotReceiver.latestSnapshot;
+            CarSnapshot snapshot = snapshotReceiver.latestSnapshot;
 
             startPosition = snapshot.position;
             startRotation = snapshot.rotation;
@@ -231,19 +197,13 @@ public class CarGhostController : NetworkBehaviour
         {
             ghostForwardSpeed = velocity.magnitude;
 
-            if (splineAnalyser != null &&
-                splineAnalyser.PredictAlongRacingLine(
-                    startPosition,
-                    ghostForwardSpeed,
-                    age,
-                    out Vector3 initialPosition))
+            if (splineAnalyser != null && splineAnalyser.PredictAlongRacingLine(startPosition,ghostForwardSpeed,age,out Vector3 initialPosition))
             {
                 smoothedPosition = initialPosition;
             }
             else
             {
-                smoothedPosition =
-                    startPosition + velocity * age;
+                smoothedPosition =startPosition + velocity * age;
             }
 
             smoothedRotation = startRotation;
@@ -254,26 +214,15 @@ public class CarGhostController : NetworkBehaviour
         // Continue accelerating the ghost while throttle is applied.
         if (ghostThrottle > 0.05f)
         {
-            ghostForwardSpeed +=
-                ghostAcceleration *
-                ghostThrottle *
-                Time.deltaTime;
+            ghostForwardSpeed +=ghostAcceleration *ghostThrottle *Time.deltaTime;
         }
         else
         {
             // Gradually slow down instead of stopping instantly.
-            ghostForwardSpeed = Mathf.MoveTowards(
-                ghostForwardSpeed,
-                0f,
-                ghostCoastDeceleration * Time.deltaTime
-            );
+            ghostForwardSpeed = Mathf.MoveTowards(ghostForwardSpeed,0f,ghostCoastDeceleration * Time.deltaTime);
         }
 
-        ghostForwardSpeed = Mathf.Clamp(
-            ghostForwardSpeed,
-            0f,
-            ghostMaxSpeed
-        );
+        ghostForwardSpeed = Mathf.Clamp(ghostForwardSpeed,0f,ghostMaxSpeed);
 
         Vector3 targetPosition = smoothedPosition;
         Quaternion targetRotation = smoothedRotation;
@@ -281,62 +230,35 @@ public class CarGhostController : NetworkBehaviour
 
         // Advance from the ghost's own current position.
         // This prevents every frame from resetting to the stale car.
-        if (splineAnalyser != null &&
-            splineAnalyser.PredictAlongRacingLine(
-                smoothedPosition,
-                ghostForwardSpeed,
-                Time.deltaTime,
-                out Vector3 nextSplinePosition))
+        if (splineAnalyser != null &&splineAnalyser.PredictAlongRacingLine(smoothedPosition,ghostForwardSpeed,Time.deltaTime,out Vector3 nextSplinePosition))
         {
             targetPosition = nextSplinePosition;
 
             if (splineAnalyser.FindNearestPoint(targetPosition))
             {
-                Vector3 direction =
-                    splineAnalyser.trackDirection.normalized;
+                Vector3 direction = splineAnalyser.trackDirection.normalized;
 
                 if (direction.sqrMagnitude > 0.001f)
                 {
-                    targetRotation = Quaternion.LookRotation(
-                        direction,
-                        Vector3.up
-                    );
+                    targetRotation = Quaternion.LookRotation(direction, Vector3.up);
                 }
             }
         }
         else
         {
             // Fallback if spline prediction fails.
-            targetPosition +=
-                transform.forward *
-                ghostForwardSpeed *
-                Time.deltaTime;
+            targetPosition += transform.forward * ghostForwardSpeed * Time.deltaTime;
         }
         targetPosition = ClampPositionToTrack(targetPosition);
         // Smooth position.
-        smoothedPosition = Vector3.SmoothDamp(
-            smoothedPosition,
-            targetPosition,
-            ref positionSmoothVelocity,
-            ghostPositionSmoothTime
-        );
+        smoothedPosition = Vector3.SmoothDamp(smoothedPosition, targetPosition, ref positionSmoothVelocity, ghostPositionSmoothTime);
 
         // Smooth rotation.
-        float rotationLerp =
-            1f - Mathf.Exp(
-                -ghostRotationSmoothSpeed * Time.deltaTime
-            );
+        float rotationLerp =1f - Mathf.Exp( -ghostRotationSmoothSpeed * Time.deltaTime);
 
-        smoothedRotation = Quaternion.Slerp(
-            smoothedRotation,
-            targetRotation,
-            rotationLerp
-        );
+        smoothedRotation = Quaternion.Slerp(smoothedRotation,targetRotation,rotationLerp);
         smoothedPosition = ClampPositionToTrack(smoothedPosition);
-        ghostInstance.transform.SetPositionAndRotation(
-            smoothedPosition,
-            smoothedRotation
-        );
+        ghostInstance.transform.SetPositionAndRotation(smoothedPosition,smoothedRotation);
     }
     private void TransferRealCarToGhostPosition()
     {
@@ -353,23 +275,15 @@ public class CarGhostController : NetworkBehaviour
             currentSpeed = carRigidbody.linearVelocity.magnitude;
 
         // Synchronize the new position to clients.
-        NetworkTransform networkTransform =
-            GetComponent<NetworkTransform>();
+        NetworkTransform networkTransform =GetComponent<NetworkTransform>();
 
         if (networkTransform != null)
         {
-            networkTransform.Teleport(
-                finalPosition,
-                finalRotation,
-                transform.localScale
-            );
+            networkTransform.Teleport(finalPosition, finalRotation, transform.localScale);
         }
         else
         {
-            transform.SetPositionAndRotation(
-                finalPosition,
-                finalRotation
-            );
+            transform.SetPositionAndRotation(finalPosition,finalRotation);
         }
 
         // Move the physics body to the same position.
@@ -379,8 +293,7 @@ public class CarGhostController : NetworkBehaviour
             carRigidbody.rotation = finalRotation;
 
             // Continue moving in the ghost's direction.
-            carRigidbody.linearVelocity =
-                finalRotation * Vector3.forward * currentSpeed;
+            carRigidbody.linearVelocity = finalRotation * Vector3.forward * currentSpeed;
 
             carRigidbody.angularVelocity = Vector3.zero;
         }
@@ -395,8 +308,7 @@ public class CarGhostController : NetworkBehaviour
             if (ghostRenderer == null)
                 continue;
 
-            Material[] materials =
-                ghostRenderer.sharedMaterials;
+            Material[] materials = ghostRenderer.sharedMaterials;
 
             for (int i = 0; i < materials.Length; i++)
             {
@@ -434,8 +346,7 @@ public class CarGhostController : NetworkBehaviour
         {
             if (originalRenderers[i] != null)
             {
-                originalRenderers[i].enabled =
-                    enabled && originalRendererStates[i];
+                originalRenderers[i].enabled = enabled && originalRendererStates[i];
             }
         }
     }
@@ -448,100 +359,19 @@ public class CarGhostController : NetworkBehaviour
             return position;
 
         Vector3 trackPoint = splineAnalyser.nearestPoint;
-        Vector3 trackDirection =
-            splineAnalyser.trackDirection.normalized;
+        Vector3 trackDirection = splineAnalyser.trackDirection.normalized;
 
-        Vector3 trackRight =
-            Vector3.Cross(Vector3.up, trackDirection).normalized;
+        Vector3 trackRight = Vector3.Cross(Vector3.up, trackDirection).normalized;
 
-        float lateralOffset =
-            Vector3.Dot(position - trackPoint, trackRight);
+        float lateralOffset = Vector3.Dot(position - trackPoint, trackRight);
 
-        lateralOffset = Mathf.Clamp(
-            lateralOffset,
-            -maxGhostDistanceFromTrack,
-            maxGhostDistanceFromTrack
-        );
+        lateralOffset = Mathf.Clamp(lateralOffset,-maxGhostDistanceFromTrack, maxGhostDistanceFromTrack);
 
-        float verticalOffset =
-            Vector3.Dot(position - trackPoint, Vector3.up);
+        float verticalOffset = Vector3.Dot(position - trackPoint, Vector3.up);
 
-        return trackPoint
-            + trackRight * lateralOffset
-            + Vector3.up * verticalOffset;
+        return trackPoint+ trackRight * lateralOffset + Vector3.up * verticalOffset;
     }
-    private void CheckOffTrackRecovery()
-    {
-        if (!IsServer || splineAnalyser == null)
-            return;
 
-        if (recoveryCooldownTimer > 0f)
-        {
-            recoveryCooldownTimer -= Time.deltaTime;
-            return;
-        }
-
-        if (!splineAnalyser.FindNearestPoint(transform.position))
-            return;
-
-        float distanceFromTrack =
-            splineAnalyser.distanceFromRacingLine;
-
-        if (distanceFromTrack < carRecoveryDistance)
-            return;
-
-        Vector3 recoveryPosition =
-            splineAnalyser.nearestPoint
-            + Vector3.up * recoveryHeightOffset;
-
-        Vector3 trackDirection =
-            splineAnalyser.trackDirection.normalized;
-
-        Quaternion recoveryRotation =
-            Quaternion.LookRotation(trackDirection, Vector3.up);
-
-        // Use the NetworkTransform teleport so the corrected
-        // position is synchronized to connected clients.
-        NetworkTransform networkTransform =
-            GetComponent<NetworkTransform>();
-
-        if (networkTransform != null)
-        {
-            networkTransform.Teleport(
-                recoveryPosition,
-                recoveryRotation,
-                transform.localScale
-            );
-        }
-        else
-        {
-            transform.SetPositionAndRotation(
-                recoveryPosition,
-                recoveryRotation
-            );
-        }
-
-        if (carRigidbody != null)
-        {
-            float currentSpeed =
-                carRigidbody.linearVelocity.magnitude;
-
-            carRigidbody.position = recoveryPosition;
-            carRigidbody.rotation = recoveryRotation;
-
-            // Keep some forward momentum after recovery.
-            carRigidbody.linearVelocity =
-                trackDirection * Mathf.Min(currentSpeed, 10f);
-
-            carRigidbody.angularVelocity = Vector3.zero;
-        }
-
-        recoveryCooldownTimer = recoveryCooldown;
-
-        // Reset the ghost's prediction after the car is recovered.
-        hasSmoothedPosition = false;
-        positionSmoothVelocity = Vector3.zero;
-    }
     public override void OnNetworkDespawn()
     {
         DeactivateGhost();

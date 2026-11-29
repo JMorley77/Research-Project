@@ -51,9 +51,6 @@ public class CarSnapshotReciever : NetworkBehaviour
         if (!IsSpawned || IsServer || !hasSnapshot)
             return;
 
-        Debug.Log(
-            "Snapshot age: " + GetSnapshotAge().ToString("F3") +
-            " | Velocity: " + latestSnapshot.velocity
-        );
+        Debug.Log("Snapshot age: " + GetSnapshotAge().ToString("F3") + " | Velocity: " + latestSnapshot.velocity);
     }
 }
