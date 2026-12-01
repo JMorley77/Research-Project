@@ -3,6 +3,10 @@ using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
 
+/// <summary>
+/// This code is for the ghost car to enable and disable the game object.
+/// /// hours lost on this code - 191
+/// </summary>
 public class CarGhostController : NetworkBehaviour
 {
     [Header("References")]

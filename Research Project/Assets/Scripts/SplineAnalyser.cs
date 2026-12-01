@@ -5,6 +5,7 @@ using Unity.Netcode;
 /// <summary>
 /// This code analysies a spline relative to the car;
 /// finds the neareasts points where the car currently is and predicts where the car will end up 
+/// hours lost on this code - 122
 /// </summary>
 public class SplineAnalyser : NetworkBehaviour
 {

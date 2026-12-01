@@ -17,7 +17,7 @@ public struct CarSnapshot : INetworkSerializable
     public float throttle;
     public bool drifting;
 
-    public CarSnapshot(Rigidbody rb,double timestamp, CarInputNetwork input)
+    public CarSnapshot(Rigidbody rb,double timestamp, CarInputNetwork input) // getting the values to take the snapshot
     {
         timeStamp = timestamp;
 
